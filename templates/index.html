@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image to Video Generator - VEO 3.1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-section h2,
+        .preview-section h2 {
+            font-size: 1.5em;
+            margin-bottom: 25px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Image Upload */
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-area svg {
+            width: 50px;
+            height: 50px;
+            margin-bottom: 15px;
+            opacity: 0.6;
+        }
+
+        .upload-area p {
+            color: #666;
+            font-size: 0.95em;
+            margin: 10px 0;
+        }
+
+        .upload-area .hint {
+            font-size: 0.85em;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        .image-preview {
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .char-count {
+            font-size: 0.85em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            flex: 1;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        /* Preview Section */
+        .video-container {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .video-container video {
+            width: 100%;
+            border-radius: 8px;
+            background: #000;
+        }
+
+        .status-box {
+            background: #f0f2ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status-box.success {
+            background: #f0fdf4;
+            border-left-color: #22c55e;
+        }
+
+        .status-box.error {
+            background: #fef2f2;
+            border-left-color: #ef4444;
+        }
+
+        .status-box.processing {
+            background: #fef3c7;
+            border-left-color: #f59e0b;
+        }
+
+        .status-text {
+            font-size: 0.95em;
+            color: #333;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .download-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3);
+        }
+
+        .info-box {
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-box p {
+            font-size: 0.9em;
+            color: #1e40af;
+            margin: 5px 0;
+        }
+
+        .prompt-template {
+            background: #f3f4f6;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .prompt-template strong {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Image to Video Generator</h1>
+            <p>Powered by Google Veo 3.1 API</p>
+        </div>
+
+        <div class="content">
+            <!-- Left: Form Section -->
+            <div class="form-section">
+                <h2>
+                    <span>📸</span>
+                    Create Your Video
+                </h2>
+
+                <div class="info-box">
+                    <p><strong>How it works:</strong></p>
+                    <p>1. Upload an image</p>
+                    <p>2. Write a detailed prompt describing the video</p>
+                    <p>3. Let AI generate an 8-second video from your image</p>
+                </div>
+
+                <!-- Image Upload -->
+                <div class="form-group">
+                    <label>Step 1: Upload Image</label>
+                    <div class="upload-area" id="uploadArea">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p><strong>Click to upload</strong> or drag and drop</p>
+                        <p>PNG, JPG, GIF or WebP (max 20MB)</p>
+                        <p class="hint">Recommended: 720p or higher resolution</p>
+                    </div>
+                    <input type="file" id="imageInput" accept=".png,.jpg,.jpeg,.gif,.webp" />
+                    <div class="image-preview" id="imagePreview">
+                        <img id="previewImg" src="" alt="Image preview">
+                    </div>
+                </div>
+
+                <!-- Prompt Input -->
+                <div class="form-group">
+                    <label>Step 2: Write Your Prompt</label>
+                    <textarea 
+                        id="promptInput" 
+                        placeholder="Describe what the video should show. Be specific about subject, action, style, and camera movement..."></textarea>
+                    <div class="char-count">
+                        <span id="charCount">0</span> / 1024 characters
+                    </div>
+                    <div class="prompt-template">
+                        <strong>Example:</strong> "A woman walks confidently through a sunny garden, wearing a flowing red dress. The camera slowly zooms out to reveal the entire garden landscape. Cinematic, golden hour lighting, soft focus."
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="button-group">
+                    <button class="btn-primary" id="generateBtn" disabled>
+                        Generate Video
+                    </button>
+                    <button class="btn-secondary" id="resetBtn">Reset</button>
+                </div>
+            </div>
+
+            <!-- Right: Preview Section -->
+            <div class="preview-section">
+                <h2>
+                    <span>🎥</span>
+                    Your Generated Video
+                </h2>
+
+                <div class="status-box" id="statusBox">
+                    <p class="status-text" id="statusText"></p>
+                </div>
+
+                <div class="video-container" id="videoContainer">
+                    <video id="generatedVideo" controls style="display: none;"></video>
+                    <div id="videoPlaceholder" style="
+                        width: 100%;
+                        aspect-ratio: 16/9;
+                        background: #e5e7eb;
+                        border-radius: 8px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: #999;
+                        font-size: 1.1em;
+                    ">
+                        Your video will appear here
+                    </div>
+                </div>
+
+                <a class="download-btn" id="downloadBtn" style="display: none;" download>
+                    ⬇️ Download Video
+                </a>
+
+                <div class="info-box" style="display: none;" id="infoBox">
+                    <p><strong>Generation Details:</strong></p>
+                    <p id="detailsText"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const promptInput = document.getElementById('promptInput');
+        const charCount = document.getElementById('charCount');
+        const generateBtn = document.getElementById('generateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusBox = document.getElementById('statusBox');
+        const statusText = document.getElementById('statusText');
+        const videoContainer = document.getElementById('videoContainer');
+        const generatedVideo = document.getElementById('generatedVideo');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const infoBox = document.getElementById('infoBox');
+        const detailsText = document.getElementById('detailsText');
+
+        let selectedFile = null;
+        let currentJobId = null;
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => imageInput.click());
+
+        // Image input change
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    previewImg.src = event.target.result;
+                    imagePreview.style.display = 'block';
+                    uploadArea.style.opacity = '0.5';
+                };
+                reader.readAsDataURL(file);
+                updateGenerateBtn();
+            }
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                imageInput.files = files;
+                const event = new Event('change', { bubbles: true });
+                imageInput.dispatchEvent(event);
+            }
+        });
+
+        // Character count
+        promptInput.addEventListener('input', (e) => {
+            charCount.textContent = e.target.value.length;
+            updateGenerateBtn();
+        });
+
+        // Update generate button state
+        function updateGenerateBtn() {
+            const hasImage = selectedFile !== null;
+            const hasPrompt = promptInput.value.trim().length > 0;
+            generateBtn.disabled = !(hasImage && hasPrompt) || generateBtn.hasAttribute('data-loading');
+        }
+
+        // Reset form
+        resetBtn.addEventListener('click', () => {
+            selectedFile = null;
+            imageInput.value = '';
+            promptInput.value = '';
+            charCount.textContent = '0';
+            imagePreview.style.display = 'none';
+            uploadArea.style.opacity = '1';
+            statusBox.style.display = 'none';
+            videoContainer.style.display = 'none';
+            downloadBtn.style.display = 'none';
+            infoBox.style.display = 'none';
+            currentJobId = null;
+            updateGenerateBtn();
+        });
+
+        // Generate video
+        generateBtn.addEventListener('click', async () => {
+            if (!selectedFile || !promptInput.value.trim()) return;
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+            formData.append('prompt', promptInput.value);
+
+            generateBtn.setAttribute('data-loading', 'true');
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Starting...';
+
+            showStatus('processing', '⏳ Starting video generation...');
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showStatus('error', `❌ ${data.error}`);
+                    generateBtn.removeAttribute('data-loading');
+                    generateBtn.disabled = false;
+                    generateBtn.textContent = 'Generate Video';
+                    return;
+                }
+
+                currentJobId = data.job_id;
+                pollStatus();
+
+            } catch (error) {
+                showStatus('error', `❌ Error: ${error.message}`);
+                generateBtn.removeAttribute('data-loading');
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate Video';
+            }
+        });
+
+        // Poll job status
+        async function pollStatus() {
+            if (!currentJobId) return;
+
+            const pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/status/${currentJobId}`);
+                    const job = await response.json();
+
+                    if (job.status === 'processing') {
+                        showStatus('processing', `⏳ Processing... (Poll #${job.poll_count})`);
+                    } else if (job.status === 'completed') {
+                        clearInterval(pollInterval);
+                        showStatus('success', '✅ Video generated successfully!');
+                        
+                        // Display video
+                        generatedVideo.src = job.video_url;
+                        videoContainer.style.display = 'block';
+                        document.getElementById('videoPlaceholder').style.display = 'none';
+                        generatedVideo.style.display = 'block';
+                        
+                        // Setup download
+                        const filename = job.video_url.split('/').pop();
+                        downloadBtn.href = `/api/videos/${filename}`;
+                        downloadBtn.style.display = 'inline-block';
+                        
+                        // Show details
+                        detailsText.innerHTML = `
+                            Generated from: ${job.image}<br>
+                            Prompt: "${job.prompt}"
+                        `;
+                        infoBox.style.display = 'block';
+                        
+                        generateBtn.removeAttribute('data-loading');
+                        generateBtn.disabled = false;
+                        generateBtn.textContent = 'Generate Video';
+                    } else if (job.status === 'failed') {
+                        clearInterval(pollInterval);
+                        showStatus('error', `❌ Generation failed: ${job.error}`);
+                        generateBtn.removeAttribute('data-loading');
+                        generateBtn.disabled = false;
+                        generateBtn.textContent = 'Generate Video';
+                    }
+                } catch (error) {
+                    clearInterval(pollInterval);
+                    showStatus('error', `❌ Error checking status: ${error.message}`);
+                    generateBtn.removeAttribute('data-loading');
+                    generateBtn.disabled = false;
+                    generateBtn.textContent = 'Generate Video';
+                }
+            }, 5000); // Poll every 5 seconds
+        }
+
+        // Show status message
+        function showStatus(type, message) {
+            statusBox.className = `status-box ${type}`;
+            statusText.innerHTML = message;
+            statusBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
